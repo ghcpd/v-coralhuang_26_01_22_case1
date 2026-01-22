@@ -1487,6 +1487,8 @@ class PrettyTable:
             return ("%%%sd" % self._int_format[field]) % value
         elif isinstance(value, float) and field in self._float_format:
             return ("%%%sf" % self._float_format[field]) % value
+        elif value is None and self._none_format.get(field) is not None:
+            return self._none_format[field]
 
         formatter = self._custom_format.get(field, (lambda f, v: str(v)))
         return formatter(field, value)
@@ -1834,8 +1836,6 @@ class PrettyTable:
             lines = value.split("\n")
             new_lines = []
             for line in lines:
-                if line == "None" and self.none_format.get(field) is not None:
-                    line = self.none_format[field]
                 if _str_block_width(line) > width:
                     line = textwrap.fill(line, width)
                 new_lines.append(line)
