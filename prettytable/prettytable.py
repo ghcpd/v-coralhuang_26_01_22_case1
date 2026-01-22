@@ -1488,6 +1488,11 @@ class PrettyTable:
         elif isinstance(value, float) and field in self._float_format:
             return ("%%%sf" % self._float_format[field]) % value
 
+        # If value is None and a none_format is set for this field, replace it
+        # early so that width calculations are based on the replacement string
+        if value is None and self._none_format.get(field) is not None:
+            value = self._none_format[field]
+
         formatter = self._custom_format.get(field, (lambda f, v: str(v)))
         return formatter(field, value)
 
