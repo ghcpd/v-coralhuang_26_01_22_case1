@@ -1,0 +1,260 @@
+User: Test Task: Fix the none_format width / line-wrapping issue in PrettyTable
+
+You will be given a minimal codebase with a structure similar to:
+
+prettytable/
+**init**.py
+colortable.py
+prettytable.py
+
+---
+
+1. Problem description
+
+PrettyTable has a rendering issue when handling None values with none_format set. If the none_format string is relatively long, the table output shows incorrect column width or unexpected line wrapping. The behavior is inconsistent between header=True and header=False.
+
+After the fix, the behavior of None with none_format should be equivalent to inserting the same string directly into the table, and the content should not be split across multiple lines.
+
+---
+
+2. Required reproduction code
+
+Add and keep a runnable reproduction script in the repository (for example, repro.py). It must include at least the following code:
+
+from prettytable import PrettyTable
+
+t = PrettyTable()
+t.add_row([None])
+t.none_format = "0123456789"
+print(t)
+
+t.header = False
+print()
+print(t)
+
+Optionally, you may include a comparison case using a direct string value.
+
+---
+
+3. Test coverage requirements
+
+Add automated tests that cover at least the following cases:
+
+1. Regression case
+
+   * add_row([None]) with none_format = "0123456789"
+   * For both header=True and header=False:
+
+     * The string "0123456789" must not be split across multiple lines
+
+2. Comparison case
+
+   * add_row(["0123456789"])
+   * For both header=True and header=False, the value must be displayed on a single line
+   * After the fix, the None + none_format case should match this behavior in terms of line wrapping
+
+3. Stability
+
+   * Test assertions should be stable and not depend on exact table border formatting
+   * Assertions should be based on line structure or presence of the full string in a single line
+
+You may use any testing framework (unittest, pytest, etc.).
+
+---
+
+4. One-click test execution
+
+Add an executable script named run_tests at the repository root.
+
+Requirements:
+
+* It must be runnable as ./run_tests
+* It must work in a clean environment (the script should install test dependencies if needed)
+* Exit code must be 0 when tests pass, non-zero when they fail
+
+---
+
+5. README
+
+Add a README.md file that includes:
+
+* How to run the reproduction script
+* How to run the tests using ./run_tests
+
+---
+
+6. Required explanation in the final answer
+
+Your final answer must include:
+
+1. Root cause analysis
+
+   * Based on the actual code path
+   * Do not simply restate the symptoms; explain why None + none_format is handled differently from normal strings
+
+2. Fix description
+
+   * Key point: the string used for column width calculation must be the same as the string used for rendering
+
+3. Code changes
+
+   * Provide a diff or the relevant modified functions or logic
+
+4. Test explanation and how to run them
+
+   * Briefly describe test coverage
+   * Explicitly mention running tests via ./run_tests
+
+---
+
+7. Deliverables
+
+* Source code fix
+* Reproduction script
+* Automated tests
+* run_tests script
+* README.md
+
+---
+
+Begin by reading the code, identifying the issue, implementing the fix, and adding the required tests and scripts.
+
+
+GitHub Copilot: Status: I'll scan the codebase to find where None handling and width/formatting occur. I'll search for relevant symbols like none_format, None handling, and width calculation.
+
+Searched for files matching `**/*.py`, 3 matches
+
+Read [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/prettytable/prettytable.py#1-1), lines 1 to 400
+
+Read [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/prettytable/prettytable.py#400-400), lines 400 to 800
+
+Searched for text `none_format` (`**/*.py`), 17 results
+
+Read [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/prettytable/prettytable.py#1780-1780), lines 1780 to 1880
+
+Searched for regex `add_row|add_rows|_stringify_row` (`**/*.py`), 12 results
+
+Read [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/prettytable/prettytable.py#1340-1340), lines 1340 to 1400
+
+Searched for text `_widths` (`**/*.py`), 20 results
+
+Read [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/prettytable/prettytable.py#1488-1488), lines 1488 to 1560
+
+Searched for text `def get_string` (`**/*.py`), 2 results
+
+Read [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/prettytable/prettytable.py#1560-1560), lines 1560 to 1760
+
+Searched for text `def _format_value` (`**/*.py`), 1 result
+
+Read [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/prettytable/prettytable.py#1440-1440), lines 1440 to 1506
+
+Read [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/prettytable/__init__.py)
+
+Finding: I'll modify _format_value to apply per-field none_format before other formatting so widths are computed from the replacement string. Proceeding to update prettytable.py.
+
+Using "Replace String in File"
+
+
+```
+
+```
+Next step: I'll add the reproduction script, tests, run_tests script, and README.
+
+Created [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/repro.py)
+
+Created [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/tests/test_none_format.py)
+
+Created [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/run_tests)
+
+Created [](file:///c%3A/Bug_Bash/26_01_22/oswe-vscode-prime/README.md)
+
+Ran terminal command: ./run_tests
+
+Ran terminal command: python -m pytest -q
+
+**Status:** ✅ All tests added and passing locally (4 passed). Below is a concise summary of what I changed and why.
+
+---
+
+## Summary 🔧
+
+- **Root cause:** Widths were calculated from the formatted row values *before* `none_format` replacement. `None` was rendered as the string `"None"` for width computation, but later replaced with the (possibly longer) `none_format` string at render time, causing incorrect width and unwanted wrapping.
+- **Fix:** Replace `None` with the per-field `none_format` *during value formatting* (in `_format_value`) so widths are computed from the actual string that will be rendered. This makes `None + none_format` behave the same as inserting the same string directly.
+- **Files changed / added**
+  - Modified: prettytable.py (one-line addition in `_format_value`)
+  - Added: repro.py (repro script), test_none_format.py (pytest tests), run_tests (executable test runner), README.md (usage)
+
+---
+
+## Code change (relevant excerpt) 🔧
+
+Before:
+```py
+def _format_value(self, field, value):
+    if isinstance(value, int) and field in self._int_format:
+        return ("%%%sd" % self._int_format[field]) % value
+    elif isinstance(value, float) and field in self._float_format:
+        return ("%%%sf" % self._float_format[field]) % value
+
+    formatter = self._custom_format.get(field, (lambda f, v: str(v)))
+    return formatter(field, value)
+```
+
+After:
+```py
+def _format_value(self, field, value):
+    if isinstance(value, int) and field in self._int_format:
+        return ("%%%sd" % self._int_format[field]) % value
+    elif isinstance(value, float) and field in self._float_format:
+        return ("%%%sf" % self._float_format[field]) % value
+
+    # If value is None and a none_format is set for this field, replace it
+    # early so that width calculations are based on the replacement string
+    if value is None and self._none_format.get(field) is not None:
+        value = self._none_format[field]
+
+    formatter = self._custom_format.get(field, (lambda f, v: str(v)))
+    return formatter(field, value)
+```
+
+---
+
+## Tests ✅
+
+- test_none_format.py (pytest)
+  - Regression: `add_row([None])` with `none_format = "0123456789"` — for both `header=True` and `header=False`, assert the full string appears in a single output line (no splitting).
+  - Comparison: `add_row(["0123456789"])` — checked that direct-string behavior contains the full string on a single line and that `None + none_format` has the same line-structure (same count of lines containing the full string).
+  - Stability: Assertions use presence and line-structure only; they don't depend on border characters or exact formatting.
+
+---
+
+## How to run
+
+- Reproduction script:
+  - Run: repro.py
+  - It prints the table for:
+    - `None` with `none_format = "0123456789"` (header True)
+    - same with `header = False`
+    - a direct-string comparison case
+
+- Run tests:
+  - Make executable if necessary: `chmod +x ./run_tests`
+  - Run: run_tests
+  - The script will install `pytest` if missing and exit with code 0 when tests pass.
+
+---
+
+## Root cause & fix (short) 💡
+
+- Root cause: width calculation used the `str(None)` value ("None") while rendering later replaced it with `none_format` — causing inconsistent width and wrapping.
+- Fix: perform `none_format` substitution early in `_format_value` so both *width calculation* and *rendering* operate on the same string.
+
+---
+
+If you'd like, I can:
+- Add an extra test ensuring custom formatters still apply to replaced `none_format` values,
+- Or prepare a minimal changelog patch/PR format for review.
+
+GitHub Copilot (using OSWE VS Code Prime (Preview))
+
+Made changes.
