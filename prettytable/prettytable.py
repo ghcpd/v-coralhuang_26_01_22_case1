@@ -1489,7 +1489,13 @@ class PrettyTable:
             return ("%%%sf" % self._float_format[field]) % value
 
         formatter = self._custom_format.get(field, (lambda f, v: str(v)))
-        return formatter(field, value)
+        formatted = formatter(field, value)
+        
+        # Apply none_format if the formatted value is "None"
+        if formatted == "None" and self.none_format.get(field) is not None:
+            formatted = self.none_format[field]
+        
+        return formatted
 
     def _compute_table_width(self, options):
         table_width = 2 if options["vrules"] in (FRAME, ALL) else 0
@@ -1834,8 +1840,6 @@ class PrettyTable:
             lines = value.split("\n")
             new_lines = []
             for line in lines:
-                if line == "None" and self.none_format.get(field) is not None:
-                    line = self.none_format[field]
                 if _str_block_width(line) > width:
                     line = textwrap.fill(line, width)
                 new_lines.append(line)

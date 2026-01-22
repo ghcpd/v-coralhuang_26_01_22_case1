@@ -1,0 +1,120 @@
+Test Task: Fix the none_format width / line-wrapping issue in PrettyTable
+
+You will be given a minimal codebase with a structure similar to:
+
+prettytable/
+**init**.py
+colortable.py
+prettytable.py
+
+---
+
+1. Problem description
+
+PrettyTable has a rendering issue when handling None values with none_format set. If the none_format string is relatively long, the table output shows incorrect column width or unexpected line wrapping. The behavior is inconsistent between header=True and header=False.
+
+After the fix, the behavior of None with none_format should be equivalent to inserting the same string directly into the table, and the content should not be split across multiple lines.
+
+---
+
+2. Required reproduction code
+
+Add and keep a runnable reproduction script in the repository (for example, repro.py). It must include at least the following code:
+
+from prettytable import PrettyTable
+
+t = PrettyTable()
+t.add_row([None])
+t.none_format = "0123456789"
+print(t)
+
+t.header = False
+print()
+print(t)
+
+Optionally, you may include a comparison case using a direct string value.
+
+---
+
+3. Test coverage requirements
+
+Add automated tests that cover at least the following cases:
+
+1. Regression case
+
+   * add_row([None]) with none_format = "0123456789"
+   * For both header=True and header=False:
+
+     * The string "0123456789" must not be split across multiple lines
+
+2. Comparison case
+
+   * add_row(["0123456789"])
+   * For both header=True and header=False, the value must be displayed on a single line
+   * After the fix, the None + none_format case should match this behavior in terms of line wrapping
+
+3. Stability
+
+   * Test assertions should be stable and not depend on exact table border formatting
+   * Assertions should be based on line structure or presence of the full string in a single line
+
+You may use any testing framework (unittest, pytest, etc.).
+
+---
+
+4. One-click test execution
+
+Add an executable script named run_tests at the repository root.
+
+Requirements:
+
+* It must be runnable as ./run_tests
+* It must work in a clean environment (the script should install test dependencies if needed)
+* Exit code must be 0 when tests pass, non-zero when they fail
+
+---
+
+5. README
+
+Add a README.md file that includes:
+
+* How to run the reproduction script
+* How to run the tests using ./run_tests
+
+---
+
+6. Required explanation in the final answer
+
+Your final answer must include:
+
+1. Root cause analysis
+
+   * Based on the actual code path
+   * Do not simply restate the symptoms; explain why None + none_format is handled differently from normal strings
+
+2. Fix description
+
+   * Key point: the string used for column width calculation must be the same as the string used for rendering
+
+3. Code changes
+
+   * Provide a diff or the relevant modified functions or logic
+
+4. Test explanation and how to run them
+
+   * Briefly describe test coverage
+   * Explicitly mention running tests via ./run_tests
+
+---
+
+7. Deliverables
+
+* Source code fix
+* Reproduction script
+* Automated tests
+* run_tests script
+* README.md
+
+---
+
+Begin by reading the code, identifying the issue, implementing the fix, and adding the required tests and scripts.
